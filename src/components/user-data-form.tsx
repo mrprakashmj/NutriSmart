@@ -22,6 +22,9 @@ export function UserDataForm() {
     resolver: zodResolver(UserDataSchema),
     defaultValues: {
       name: "",
+      age: "" as any,
+      height: "" as any,
+      weight: "" as any,
       gender: undefined,
       condition: undefined,
       activityLevel: undefined,
