@@ -4,6 +4,10 @@ import React, { createContext, useContext, useState, ReactNode, useCallback } fr
 import { UserData, BmiInfo, DietPlan } from "@/lib/types";
 import { calculateBmi, calculateDailyCalories } from "@/lib/utils";
 import { getDietPlanAction } from "@/app/actions";
+import { useFirestore, useUser } from "@/firebase";
+import { doc, setDoc } from "firebase/firestore";
+import { v4 as uuidv4 } from 'uuid';
+
 
 interface UserDataContextType {
   userData: UserData | null;
@@ -25,6 +29,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const [dietPlan, setDietPlan] = useState<DietPlan | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const generatePlan = useCallback(async (data: UserData) => {
     setIsLoading(true);
@@ -49,6 +55,17 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       const result = await getDietPlanAction(planInput);
       setDietPlan(result);
       
+      if (user && firestore) {
+        const dietPlanId = uuidv4();
+        const dietPlanRef = doc(firestore, `users/${user.uid}/dietPlan`, dietPlanId);
+        const dietPlanForDb = { ...result, id: dietPlanId };
+        await setDoc(dietPlanRef, dietPlanForDb).catch(e => console.error(e));
+        
+        const userDocRef = doc(firestore, "users", user.uid);
+        await setDoc(userDocRef, { recommendedDietPlanId: dietPlanId }, { merge: true }).catch(e => console.error(e));
+
+      }
+      
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
     } catch (e: any) {
@@ -56,7 +73,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [user, firestore]);
   
   const resetPlan = useCallback(() => {
     setUserData(null);

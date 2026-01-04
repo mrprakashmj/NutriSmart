@@ -13,10 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, User, Cake, VenetianMask, ArrowRightLeft, HeartPulse, Activity } from "lucide-react";
 import { useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export function UserDataForm() {
-  const { generatePlan, isLoading, error } = useUserData();
+  const { generatePlan, isLoading, error: contextError } = useUserData();
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const form = useForm<UserData>({
     resolver: zodResolver(UserDataSchema),
@@ -31,18 +35,54 @@ export function UserDataForm() {
     },
   });
 
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, "users", user.uid);
+  }, [firestore, user]);
+
   useEffect(() => {
-    if (error) {
+    if (contextError) {
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
-        description: error,
+        description: contextError,
       });
     }
-  }, [error, toast]);
+  }, [contextError, toast]);
 
-  function onSubmit(data: UserData) {
-    generatePlan(data);
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (userDocRef) {
+        const docSnap = await getDoc(userDocRef);
+        if (docSnap.exists()) {
+          const userData = docSnap.data() as UserData;
+          form.reset({
+            ...userData,
+            name: user?.displayName || userData.name || '',
+          });
+        } else {
+           form.reset({
+            name: user?.displayName || '',
+            age: '' as any,
+            height: '' as any,
+            weight: '' as any,
+            gender: undefined,
+            condition: undefined,
+            activityLevel: undefined,
+          });
+        }
+      }
+    };
+    fetchUserData();
+  }, [userDocRef, form, user]);
+
+
+  async function onSubmit(data: UserData) {
+    if (userDocRef) {
+        const userDataWithId = { ...data, id: user!.uid, email: user!.email };
+        await setDoc(userDocRef, userDataWithId, { merge: true }).catch(e => console.error(e));
+    }
+    await generatePlan(data);
   }
 
   return (
@@ -82,7 +122,7 @@ export function UserDataForm() {
                     <FormControl>
                       <div className="relative">
                         <Cake className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input type="number" placeholder="e.g. 30" {...field} className="pl-10" />
+                        <Input type="number" placeholder="e.g. 30" {...field} value={field.value ?? ''} />
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -100,7 +140,7 @@ export function UserDataForm() {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="flex items-center gap-8"
                     >
                       <VenetianMask className="h-4 w-4 text-muted-foreground" />
@@ -133,7 +173,7 @@ export function UserDataForm() {
                     <FormControl>
                       <div className="relative">
                         <ArrowRightLeft className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input type="number" placeholder="in cm" {...field} className="pl-10" />
+                        <Input type="number" placeholder="in cm" {...field} value={field.value ?? ''} className="pl-10" />
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -149,7 +189,7 @@ export function UserDataForm() {
                     <FormControl>
                        <div className="relative">
                         <ArrowRightLeft className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input type="number" placeholder="in kg" {...field} className="pl-10" />
+                        <Input type="number" placeholder="in kg" {...field} value={field.value ?? ''} className="pl-10" />
                        </div>
                     </FormControl>
                     <FormMessage />
@@ -165,8 +205,8 @@ export function UserDataForm() {
                 <FormItem>
                   <FormLabel>Health Condition</FormLabel>
                    <div className="relative flex items-center">
-                    <HeartPulse className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <HeartPulse className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="pl-10">
                           <SelectValue placeholder="Select your condition" />
@@ -193,8 +233,8 @@ export function UserDataForm() {
                 <FormItem>
                   <FormLabel>Daily Activity Level</FormLabel>
                   <div className="relative flex items-center">
-                    <Activity className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Activity className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="pl-10">
                           <SelectValue placeholder="Select your activity level" />

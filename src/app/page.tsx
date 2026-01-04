@@ -6,10 +6,29 @@ import { Header } from '@/components/header';
 import { UserDataForm } from '@/components/user-data-form';
 import { useUserData } from '@/contexts/user-data-context';
 import { ReportDisplay } from '@/components/report-display';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find(p => p.id === 'hero_image');
   const { dietPlan } = useUserData();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -19,27 +38,13 @@ export default function Home() {
           <ReportDisplay />
         ) : (
           <div className="space-y-12">
-            <section className="text-center">
-              <div className="relative w-full h-64 md:h-80 rounded-lg overflow-hidden shadow-lg mb-8">
-                {heroImage && (
-                  <Image
-                    src={heroImage.imageUrl}
-                    alt={heroImage.description}
-                    data-ai-hint={heroImage.imageHint}
-                    fill
-                    className="object-cover"
-                    priority
-                  />
-                )}
-                <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center">
-                  <h1 className="text-4xl md:text-6xl font-bold text-white tracking-tight">
-                    Welcome to NutriSmart
-                  </h1>
-                  <p className="mt-4 text-lg md:text-xl text-gray-200 max-w-2xl">
-                    Your personalized guide to managing PCOD, PCOS, and Thyroid with smart nutrition.
-                  </p>
-                </div>
-              </div>
+             <section className="text-center">
+              <h1 className="text-4xl md:text-6xl font-bold text-foreground tracking-tight">
+                Welcome to NutriSmart, {user.displayName || 'User'}!
+              </h1>
+              <p className="mt-4 text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
+                Let's get started. Fill out the form below to generate your personalized nutrition plan.
+              </p>
             </section>
             
             <section>

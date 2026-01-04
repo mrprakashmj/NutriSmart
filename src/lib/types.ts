@@ -22,7 +22,22 @@ export const UserDataSchema = z.object({
   activityLevel: z.enum(activityLevelValues, { required_error: "Please select your activity level." }),
 });
 
+export const LoginSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+});
+
+export const SignUpSchema = z.object({
+  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  email: z.string().email({ message: "Please enter a valid email address." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+});
+
+
 export type UserData = z.infer<typeof UserDataSchema>;
+export type LoginData = z.infer<typeof LoginSchema>;
+export type SignUpData = z.infer<typeof SignUpSchema>;
+
 
 export type BmiCategory = "underweight" | "normal" | "overweight" | "obese";
 
