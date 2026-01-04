@@ -1,0 +1,115 @@
+/**
+ * This ruleset enforces a strict user-ownership security model for the NutriSmart
+ * application. It ensures that all user data, including profiles and diet plans,
+ * is completely private and isolated.
+ *
+ * Core Philosophy:
+ * The fundamental principle is that users can only access their own data. All
+ * operations (read, write, delete) are scoped to the currently authenticated user's
+ * unique ID (`request.auth.uid`). This prevents any user from accessing or even
+ * knowing about the existence of another user's information.
+ *
+ * Data Structure:
+ * All application data is organized hierarchically under a single top-level
+ * 'users' collection. A user's profile is stored in `/users/{userId}`, and their
+ * corresponding diet plan is nested in a subcollection at
+ * `/users/{userId}/dietPlan/{dietPlanId}`. This structure inherently links data
+ * to its owner through the document path.
+ *
+ * Key Security Decisions:
+ * - User Data Isolation: The rules strictly enforce that the `userId` in the
+ *   path must match the authenticated user's UID for any access to be granted.
+ * - No Public Access: There are no publicly readable collections. A user must be
+ *   signed in to access any part of the database.
+ * - User Listing Disabled: It is impossible to query the list of all users in
+ *   the application, protecting user privacy.
+ * - Relational Integrity: On creation, the rules validate that the document's
+ *   internal `id` field matches the document ID in the path, ensuring data
+ *   consistency. This `id` field is enforced as immutable on updates.
+ *
+ * Denormalization for Authorization:
+ * This ruleset leverages path-based security, which is a form of denormalization.
+ * The user's UID is part of the document path, making authorization checks
+ * extremely fast and simple without requiring any extra database reads (`get()`
+ * calls) to check for ownership.
+ *
+ * Structural Segregation:
+ * The data model naturally segregates each user's data into their own document
+ * tree, which is the most secure and performant way to handle private user data.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for reusable logic
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user is the owner of the document based on the userId in the path.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document, preventing modification or deletion of non-existent data.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description
+     *   Manages user profile documents. Only the authenticated user can create,
+     *   read, update, or delete their own profile.
+     * @path
+     *   /users/{userId}
+     * @allow
+     *   (create) An authenticated user creating their own user document:
+     *   `create /users/user_abc` (auth.uid: 'user_abc')
+     * @deny
+     *   (get) A user trying to read another user's profile:
+     *   `get /users/user_xyz` (auth.uid: 'user_abc')
+     * @principle
+     *   Restricts access to a user's own data tree, enforcing strict privacy and
+     *   data isolation. Validates relational integrity on create.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Disallow listing of individual user documents for security.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description
+     *   Manages the diet plan documents for a specific user. Access is inherited
+     *   from the parent user document, meaning only the user can manage their
+     *   own diet plans.
+     * @path
+     *   /users/{userId}/dietPlan/{dietPlanId}
+     * @allow
+     *   (list) An authenticated user listing their own diet plans:
+     *   `list /users/user_abc/dietPlan` (auth.uid: 'user_abc')
+     * @deny
+     *   (update) A user trying to modify another user's diet plan:
+     *   `update /users/user_xyz/dietPlan/plan_123` (auth.uid: 'user_abc')
+     * @principle
+     *   Enforces document ownership for writes and subcollection access by
+     *   validating the user ID from the document path.
+     */
+    match /users/{userId}/dietPlan/{dietPlanId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == dietPlanId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

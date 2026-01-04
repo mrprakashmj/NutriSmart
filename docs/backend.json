@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user within the NutriSmart application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "age": {
+          "type": "number",
+          "description": "The user's age in years."
+        },
+        "gender": {
+          "type": "string",
+          "description": "The user's gender."
+        },
+        "height": {
+          "type": "number",
+          "description": "The user's height in meters."
+        },
+        "weight": {
+          "type": "number",
+          "description": "The user's weight in kilograms."
+        },
+        "selectedCondition": {
+          "type": "string",
+          "description": "The user's selected health condition (PCOD, PCOS, or Thyroid)."
+        },
+        "bmi": {
+          "type": "number",
+          "description": "The user's calculated Body Mass Index (BMI)."
+        },
+        "calorieNeeds": {
+          "type": "number",
+          "description": "The user's daily calorie needs."
+        },
+        "recommendedDietPlanId": {
+          "type": "string",
+          "description": "Reference to RecommendedDietPlan. (Relationship: User 1:1 RecommendedDietPlan)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "age",
+        "gender",
+        "height",
+        "weight",
+        "selectedCondition",
+        "bmi",
+        "calorieNeeds"
+      ]
+    },
+    "RecommendedDietPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RecommendedDietPlan",
+      "type": "object",
+      "description": "Represents a recommended diet plan for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the diet plan.",
+          "format": "uuid"
+        },
+        "breakfast": {
+          "type": "string",
+          "description": "Recommended breakfast items."
+        },
+        "lunch": {
+          "type": "string",
+          "description": "Recommended lunch items."
+        },
+        "dinner": {
+          "type": "string",
+          "description": "Recommended dinner items."
+        },
+        "snacks": {
+          "type": "string",
+          "description": "Recommended snack items."
+        },
+        "foodsToAvoid": {
+          "type": "string",
+          "description": "List of foods to avoid for the user's condition."
+        }
+      },
+      "required": [
+        "id",
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snacks",
+        "foodsToAvoid"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Path-based ownership ensures only the authenticated user can access their data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, obtained from `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/dietPlan/{dietPlanId}",
+        "definition": {
+          "entityName": "RecommendedDietPlan",
+          "schema": {
+            "$ref": "#/backend/entities/RecommendedDietPlan"
+          },
+          "description": "Stores diet plan of a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, obtained from `request.auth.uid`."
+            },
+            {
+              "name": "dietPlanId",
+              "description": "The unique identifier of the diet plan."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This design prioritizes user data isolation and simplifies security rules. User profiles and their associated diet plans are stored under the `/users/{userId}` path, providing clear ownership and authorization. This path-based ownership ensures that only the authenticated user can access their own data, thus achieving Authorization Independence. The diet plans associated with each user are stored as subcollections to the `/users/{userId}` path, enabling easy retrieval and management of a user's dietary information. Specifically, the `recommendedDietPlanId` field in the User document allows linking the user to a specific diet plan document within their subcollection. This structure avoids the need for complex queries or `get()` calls in security rules, fulfilling the QAPs by enabling secure list operations within each user's data scope. The structure is designed for clarity and scalability, allowing for easy expansion of user-specific data."
+  }
+}
