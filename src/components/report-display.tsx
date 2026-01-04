@@ -3,13 +3,14 @@
 import { useUserData } from '@/contexts/user-data-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Download, Scale, Flame, User, VenetianMask, Cake, HeartPulse, Activity } from 'lucide-react';
+import { Download, Scale, Flame, User, VenetianMask, Cake, HeartPulse, Activity, Printer } from 'lucide-react';
 import { BmiIndicator } from './bmi-indicator';
 import { Separator } from './ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { DietDisplay } from './diet-display';
 
 export function ReportDisplay() {
   const { userData, bmi, calorieNeeds, resetPlan } = useUserData();
@@ -20,17 +21,17 @@ export function ReportDisplay() {
     if (!reportElement) return;
 
     setIsDownloading(true);
-
-    // Temporarily make the diet plan visible for capture if it's separate
-    const dietDisplay = document.getElementById('diet-display-for-pdf');
-    if (dietDisplay) dietDisplay.style.display = 'block';
+    
+    // Add a class to the body to hide elements during print
+    document.body.classList.add('printing');
 
     try {
-      // We need to render the diet plan within the PDF content area to capture it
       const canvas = await html2canvas(reportElement, {
-          scale: 2, // Higher scale for better quality
+          scale: 2,
           useCORS: true,
           logging: false,
+          windowWidth: reportElement.scrollWidth,
+          windowHeight: reportElement.scrollHeight
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -47,10 +48,13 @@ export function ReportDisplay() {
         console.error("Error generating PDF:", error);
     } finally {
         setIsDownloading(false);
-        if (dietDisplay) dietDisplay.style.display = 'none'; // Hide it again
+        document.body.classList.remove('printing');
     }
   };
-
+  
+  const handlePrint = () => {
+    window.print();
+  };
 
   if (!userData || !bmi || !calorieNeeds) {
     return null;
@@ -66,13 +70,18 @@ export function ReportDisplay() {
                 <CardTitle className="text-3xl font-bold">Your Nutrition Report</CardTitle>
                 <CardDescription>A summary of your profile and personalized recommendations.</CardDescription>
               </div>
-              <Button onClick={handleDownloadPdf} variant="outline" className="no-print" disabled={isDownloading}>
-                {isDownloading ? (
-                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Downloading...</>
-                ) : (
-                   <><Download className="mr-2 h-4 w-4" /> Download PDF</>
-                )}
-              </Button>
+              <div className="flex gap-2 no-print">
+                <Button onClick={handlePrint} variant="outline">
+                  <Printer className="mr-2 h-4 w-4" /> Print Report
+                </Button>
+                <Button onClick={handleDownloadPdf} variant="outline" disabled={isDownloading}>
+                  {isDownloading ? (
+                     <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Downloading...</>
+                  ) : (
+                     <><Download className="mr-2 h-4 w-4" /> Download PDF</>
+                  )}
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-8">
@@ -107,12 +116,7 @@ export function ReportDisplay() {
               </div>
             </div>
             <Separator />
-            <div>
-              <h3 className="text-xl font-semibold">Diet Plan Summary</h3>
-              <p className="text-muted-foreground mt-2">
-                Your detailed diet plan is displayed below. It has been tailored to your specific condition and caloric needs, focusing on nutritious Indian food items.
-              </p>
-            </div>
+            <DietDisplay />
           </CardContent>
           <CardFooter className="flex justify-center no-print">
               <Button onClick={resetPlan} variant="secondary">Start Over</Button>

@@ -5,22 +5,18 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Header } from '@/components/header';
 import { UserDataForm } from '@/components/user-data-form';
 import { useUserData } from '@/contexts/user-data-context';
-import { DietDisplay } from '@/components/diet-display';
 import { ReportDisplay } from '@/components/report-display';
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find(p => p.id === 'hero_image');
-  const { dietPlan, isLoading } = useUserData();
+  const { dietPlan } = useUserData();
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8 md:py-12">
         {dietPlan ? (
-          <div>
-            <ReportDisplay />
-            <DietDisplay />
-          </div>
+          <ReportDisplay />
         ) : (
           <div className="space-y-12">
             <section className="text-center">
