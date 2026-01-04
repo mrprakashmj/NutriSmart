@@ -122,7 +122,7 @@ export function UserDataForm() {
                     <FormControl>
                       <div className="relative">
                         <Cake className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input type="number" placeholder="e.g. 30" {...field} value={field.value ?? ''} />
+                        <Input type="number" placeholder="e.g. 30" {...field} value={field.value ?? ''} className="pl-10" />
                       </div>
                     </FormControl>
                     <FormMessage />
