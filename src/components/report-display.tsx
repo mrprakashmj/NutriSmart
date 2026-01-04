@@ -3,7 +3,7 @@
 import { useUserData } from '@/contexts/user-data-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Download, Scale, Flame, User, VenetianMask, Cake, HeartPulse, Activity, Printer } from 'lucide-react';
+import { Download, Scale, Flame, User, VenetianMask, Cake, HeartPulse, Activity } from 'lucide-react';
 import { BmiIndicator } from './bmi-indicator';
 import { Separator } from './ui/separator';
 import jsPDF from 'jspdf';
@@ -52,10 +52,6 @@ export function ReportDisplay() {
     }
   };
   
-  const handlePrint = () => {
-    window.print();
-  };
-
   if (!userData || !bmi || !calorieNeeds) {
     return null;
   }
@@ -71,9 +67,6 @@ export function ReportDisplay() {
                 <CardDescription>A summary of your profile and personalized recommendations.</CardDescription>
               </div>
               <div className="flex gap-2 no-print">
-                <Button onClick={handlePrint} variant="outline">
-                  <Printer className="mr-2 h-4 w-4" /> Print Report
-                </Button>
                 <Button onClick={handleDownloadPdf} variant="outline" disabled={isDownloading}>
                   {isDownloading ? (
                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Downloading...</>
