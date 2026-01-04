@@ -66,7 +66,7 @@ export function ReportDisplay() {
                 <CardTitle className="text-3xl font-bold">Your Nutrition Report</CardTitle>
                 <CardDescription>A summary of your profile and personalized recommendations.</CardDescription>
               </div>
-              <div className="flex gap-2 no-print">
+              <div className="flex gap-2 no-print self-start sm:self-center">
                 <Button onClick={handleDownloadPdf} variant="outline" disabled={isDownloading}>
                   {isDownloading ? (
                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Downloading...</>
